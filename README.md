@@ -141,14 +141,15 @@ The app is deployed at **https://ai-use-case-tracker-462.netlify.app** (Netlify 
 - In Supabase → Authentication → URL Configuration, the Site URL is the Netlify URL, and both the Netlify URL and
   `http://localhost:5173` are in Redirect URLs (as `…/**`).
 
-**Deploying a new version** (from an up-to-date `main`, with the Netlify CLI logged in and the folder linked):
+**Deploying a new version happens automatically:** every push to `main` (i.e. every merged pull request) triggers a
+Netlify build and deploy. The repository is connected with a read-only deploy key and a GitHub `push` webhook to Netlify
+(GitHub → Settings → Deploy keys / Webhooks). Only the `main` branch is built.
+
+To deploy by hand anyway (from an up-to-date `main`, with the Netlify CLI logged in and the folder linked):
 
 ```bash
 npx netlify-cli deploy --prod
 ```
-
-To deploy automatically on every merge to `main`, connect the GitHub repository under Netlify → Project configuration →
-Build & deploy → Repository.
 
 ## Workflow
 
