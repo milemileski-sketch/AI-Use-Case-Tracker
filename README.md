@@ -4,6 +4,8 @@ An internal web app where employees register how they use AI tools at work and e
 per week. Managers review the submissions, approve or reject them with a comment, and see analytics on AI adoption and
 time saved.
 
+**Live app:** https://ai-use-case-tracker-462.netlify.app
+
 Built with **React + Vite + Tailwind CSS** on **Supabase** (PostgreSQL, Auth, Row Level Security), deployed on **Netlify**.
 Architecture, database design, security rules and coding conventions are documented in [CLAUDE.md](CLAUDE.md).
 
@@ -129,9 +131,24 @@ supabase/
 
 ## Deployment (Netlify)
 
-- Build command `npm run build`, publish directory `dist`, SPA redirect: already set in [`netlify.toml`](netlify.toml).
-- Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-- In Supabase → Authentication → URL Configuration, set the Netlify URL as Site URL and add it to Redirect URLs.
+The app is deployed at **https://ai-use-case-tracker-462.netlify.app** (Netlify project `ai-use-case-tracker-462`).
+
+- Build command `npm run build`, publish directory `dist`, SPA redirect and security headers: set in [`netlify.toml`](netlify.toml).
+- Environment variables on Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` only. Never add database passwords
+  or the `service_role` key.
+- Netlify **visitor access protection is off**, so employees can reach the sign-in page. Data is still protected by
+  Supabase Auth and Row Level Security.
+- In Supabase → Authentication → URL Configuration, the Site URL is the Netlify URL, and both the Netlify URL and
+  `http://localhost:5173` are in Redirect URLs (as `…/**`).
+
+**Deploying a new version** (from an up-to-date `main`, with the Netlify CLI logged in and the folder linked):
+
+```bash
+npx netlify-cli deploy --prod
+```
+
+To deploy automatically on every merge to `main`, connect the GitHub repository under Netlify → Project configuration →
+Build & deploy → Repository.
 
 ## Workflow
 
