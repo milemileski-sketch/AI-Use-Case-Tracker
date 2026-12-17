@@ -11,6 +11,8 @@ function friendlyError(error, fallback) {
   if (/use_cases_title_length/.test(message)) return 'Title must be 3–120 characters.'
   if (/use_cases_description_length/.test(message)) return 'Description must be 10–2000 characters.'
   if (/use_cases_(ai_tool|category)_valid/.test(message)) return 'Please choose a valid AI tool and category.'
+  if (/use_cases_rejection_comment/.test(message)) return 'A comment is required when rejecting a use case.'
+  if (/use_cases_comment_length/.test(message)) return 'The comment must be 1000 characters or fewer.'
   if (/permission denied/i.test(message)) return 'You are not allowed to do that.'
   if (/failed to fetch|network/i.test(message)) return 'Cannot reach the server. Check your connection and try again.'
   return message || fallback
@@ -64,6 +66,41 @@ export async function updateUseCase(id, values) {
   if (error) throw new Error(friendlyError(error, 'Could not save the use case.'))
   // RLS silently skips rows the user may not change (e.g. already reviewed).
   if (data.length === 0) throw new Error('This use case can no longer be edited. Only pending use cases can be changed.')
+  return data[0]
+}
+
+// ---------------------------------------------------------------------------
+// Manager review
+// ---------------------------------------------------------------------------
+
+// use_cases has two links to profiles (submitter and reviewer), so each embed
+// names its foreign key.
+const REVIEW_COLUMNS = `${USE_CASE_COLUMNS},
+  submitter:profiles!use_cases_user_id_fkey(full_name, email, department:departments(name)),
+  reviewer:profiles!use_cases_reviewed_by_fkey(full_name)`
+
+// Every use case the caller may read: all of them for a manager (RLS).
+export async function listAllUseCases() {
+  const { data, error } = await supabase
+    .from('use_cases')
+    .select(REVIEW_COLUMNS)
+    .order('created_at', { ascending: false })
+
+  if (error) throw new Error(friendlyError(error, 'Could not load use cases.'))
+  return data
+}
+
+// Approve or reject. Only status and manager_comment are sent; the database
+// records who reviewed it and when, and refuses self-review and non-managers.
+export async function reviewUseCase(id, { status, comment }) {
+  const { data, error } = await supabase
+    .from('use_cases')
+    .update({ status, manager_comment: comment.trim() || null })
+    .eq('id', id)
+    .select(REVIEW_COLUMNS)
+
+  if (error) throw new Error(friendlyError(error, 'Could not save the review.'))
+  if (data.length === 0) throw new Error('You cannot review this use case. Managers cannot review their own use cases.')
   return data[0]
 }
 

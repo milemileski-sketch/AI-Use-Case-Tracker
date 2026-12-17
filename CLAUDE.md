@@ -98,6 +98,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   └── AuthProvider.jsx  # session, profile (incl. role), signIn/signUp/signOut
     ├── hooks/
     │   ├── useAuth.js
+    │   ├── useAllUseCases.js # every readable use case (all for managers) + replace after review
     │   └── useMyUseCases.js  # the signed-in user's use cases + delete
     ├── services/
     │   ├── authService.js
@@ -108,7 +109,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   ├── ui/               # Button, Input, Textarea, Select, Badge, Spinner, Alert, EmptyState, Modal
     │   ├── layout/           # AppLayout, Navbar
     │   ├── auth/             # ProtectedRoute, RoleRoute, GuestRoute, AuthLayout
-    │   ├── use-cases/        # UseCaseForm, UseCaseCard, StatusBadge, StatusFilter, ReviewModal
+    │   ├── use-cases/        # UseCaseForm, UseCaseCard, StatusBadge, StatusFilter, ReviewCard, ReviewFilters, ReviewModal
     │   └── analytics/        # StatCard, BarList
     ├── pages/
     │   ├── LoginPage.jsx
@@ -352,6 +353,8 @@ In Supabase Auth → URL Configuration, add the Netlify URL to Site URL / Redire
 - Service write payloads are built from an explicit field list (see `toRow` in `useCasesService.js`); never spread
   form state into an insert/update. Updates and deletes use `.select()` and treat 0 returned rows as "not allowed"
   (RLS skips rows silently instead of raising an error).
+- `use_cases` has two foreign keys to `profiles` (`user_id`, `reviewed_by`), so embeds must name the key:
+  `submitter:profiles!use_cases_user_id_fkey(...)`, `reviewer:profiles!use_cases_reviewed_by_fkey(...)`.
 - `vite.config.js` splits `@supabase` and other `node_modules` into their own chunks to keep the app bundle small.
 - Every data view handles three states: loading (Spinner), error (Alert), empty (EmptyState).
 - Tailwind utility classes only; no separate CSS files except `index.css`. Build mobile-first (`sm:`, `md:`, `lg:`).
