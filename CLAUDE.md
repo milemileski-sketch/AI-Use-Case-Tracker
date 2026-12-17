@@ -346,6 +346,11 @@ Netlify: build command `npm run build`, publish directory `dist`, set the two `V
 Site settings → Environment variables, and add the SPA redirect `/* /index.html 200` in `netlify.toml`.
 In Supabase Auth → URL Configuration, add the Netlify URL to Site URL / Redirect URLs.
 
+Production: https://ai-use-case-tracker-462.netlify.app (Netlify project `ai-use-case-tracker-462`, linked locally in
+the git-ignored `.netlify/`). Deploy only from an up-to-date `main`, after the PR is merged:
+`npx netlify-cli deploy --prod`. Netlify visitor-access (login) protection is intentionally off; never set any
+variable other than `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` on Netlify.
+
 ---
 
 ## 10. Coding conventions
