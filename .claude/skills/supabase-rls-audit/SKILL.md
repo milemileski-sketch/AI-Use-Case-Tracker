@@ -27,13 +27,21 @@ This audit is read-only: report findings and do not change files unless the user
 ### Tables and RLS
 - [ ] Every table in `public` has `alter table ... enable row level security`.
 - [ ] No policy uses `using (true)` or `with check (true)` for the `authenticated` or `anon` role.
-- [ ] `anon` has no privileges on `profiles` or `use_cases`.
+      The only exception is the SELECT policy on `departments` (public reference data).
+- [ ] `anon` has no privileges on `profiles` or `use_cases`; on `departments` it has `select` only.
+- [ ] Every table starts with `revoke all ... from anon, authenticated` before its grants
+      (Supabase grants everything on new tables by default).
+- [ ] Every table has the `set_updated_at` BEFORE UPDATE trigger.
+
+### Departments
+- [ ] No insert/update/delete privileges for `anon` or `authenticated`.
 
 ### Roles (`profiles`)
 - [ ] `role` has `not null default 'employee'` and `check (role in ('employee','manager'))`.
 - [ ] `handle_new_user()` inserts `'employee'` as a literal and never reads `role` from `raw_user_meta_data` or `raw_app_meta_data`.
 - [ ] `handle_new_user()` is `security definer` with `set search_path = ''`, and its trigger is `after insert on auth.users`.
-- [ ] Column privileges: `insert`, `update` and `delete` are revoked from `authenticated` and only `update (full_name)` is granted.
+- [ ] Column privileges: `insert`, `update` and `delete` are revoked from `authenticated` and only `update (full_name, department_id)` is granted.
+- [ ] `handle_new_user()` reads `department_id` from metadata only through a lookup in `public.departments` (no direct cast that could fail signup).
 - [ ] `guard_profile_update()` raises an error when `role`, `id` or `email` changes and `auth.uid()` is not null.
 - [ ] No frontend code (`src/`) writes the `role` column.
 
@@ -56,10 +64,14 @@ This audit is read-only: report findings and do not change files unless the user
 - [ ] Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are read in `src/`.
 - [ ] `.env` is in `.gitignore` and not tracked; `.env.example` contains only placeholders.
 
+### Tests
+- [ ] `supabase/tests/rls_tests.sql` has at least one test for every rule above, including any rule added in this change.
+
 ## Manual test script
 
-Finish the report with SQL the user can paste into the Supabase SQL editor to prove the rules. Use real user ids
-from `auth.users` and run each block inside `begin; ... rollback;`:
+The main test is `supabase/tests/rls_tests.sql`: remind the user to paste it into the Supabase SQL editor and
+confirm every row is PASS. For a quick one-off check, they can also run blocks like these with real user ids
+from `auth.users`, each inside `begin; ... rollback;`:
 
 ```sql
 begin;

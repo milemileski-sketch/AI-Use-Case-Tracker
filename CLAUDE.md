@@ -78,12 +78,15 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
 ├── package.json
 ├── .claude/
 │   └── skills/
-│       └── <custom-skill>/SKILL.md
+│       └── supabase-rls-audit/SKILL.md
 ├── supabase/
-│   └── migrations/           # numbered SQL files, applied in order
-│       ├── 0001_profiles.sql
-│       ├── 0002_use_cases.sql
-│       └── ...
+│   ├── migrations/           # numbered SQL files, applied in order
+│   │   ├── 0001_departments.sql   # set_updated_at(), departments + seed, RLS
+│   │   ├── 0002_profiles.sql      # profiles, is_manager(), signup trigger, guards, RLS
+│   │   ├── 0003_use_cases.sql     # use_cases, guards, column privileges, RLS
+│   │   └── ...
+│   └── tests/
+│       └── rls_tests.sql     # paste into SQL editor → PASS/FAIL table for every security rule
 └── src/
     ├── main.jsx
     ├── App.jsx               # router + route definitions
@@ -126,20 +129,35 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
 All tables live in the `public` schema. RLS is **enabled on every table**. Schema changes go only through
 new files in `supabase/migrations/`. Never edit a migration that has already been applied; add a new one instead.
 
-### 5.1 `profiles`
+### 5.1 `departments`
+
+Reference data, seeded by the migration. Readable by everyone (the signup form needs it before login);
+changed only in the Supabase SQL editor.
+
+| Column       | Type          | Notes                               |
+| ------------ | ------------- | ----------------------------------- |
+| `id`         | `uuid` PK     | `default gen_random_uuid()`         |
+| `name`       | `text`        | `not null unique`, length 2–80      |
+| `created_at` | `timestamptz` | `default now()`                     |
+| `updated_at` | `timestamptz` | maintained by `set_updated_at`      |
+
+### 5.2 `profiles`
 
 One row per auth user. It is created **only** by the `handle_new_user` trigger.
 
-| Column       | Type          | Notes                                                        |
-| ------------ | ------------- | ------------------------------------------------------------ |
-| `id`         | `uuid` PK     | `references auth.users(id) on delete cascade`                |
-| `email`      | `text`        | copied from `auth.users` at signup                           |
-| `full_name`  | `text`        | from signup metadata; the user can edit it                   |
-| `role`       | `text`        | `not null default 'employee'`, `check (role in ('employee','manager'))` |
-| `created_at` | `timestamptz` | `default now()`                                              |
-| `updated_at` | `timestamptz` | maintained by trigger                                        |
+| Column          | Type          | Notes                                                        |
+| --------------- | ------------- | ------------------------------------------------------------ |
+| `id`            | `uuid` PK     | `references auth.users(id) on delete cascade`                |
+| `email`         | `text`        | copied from `auth.users` at signup                           |
+| `full_name`     | `text`        | from signup metadata; the user can edit it; length 1–100     |
+| `department_id` | `uuid`        | nullable, `references departments(id) on delete set null`; from signup metadata (ignored if unknown); the user can edit it |
+| `role`          | `text`        | `not null default 'employee'`, `check (role in ('employee','manager'))`; not writable through the API |
+| `created_at`    | `timestamptz` | `default now()`                                              |
+| `updated_at`    | `timestamptz` | maintained by `set_updated_at`                               |
 
-### 5.2 `use_cases`
+Analytics by department joins `use_cases → profiles → departments`.
+
+### 5.3 `use_cases`
 
 | Column               | Type            | Notes                                                                 |
 | -------------------- | --------------- | --------------------------------------------------------------------- |
@@ -151,8 +169,8 @@ One row per auth user. It is created **only** by the `handle_new_user` trigger.
 | `category`           | `text`          | `not null`, e.g. Writing, Coding, Research, Data Analysis, Customer Support, Admin/Meetings, Other |
 | `weekly_hours_saved` | `numeric(5,2)`  | `not null`, `check (weekly_hours_saved > 0 and weekly_hours_saved <= 40)` |
 | `status`             | `text`          | `not null default 'pending'`, `check (status in ('pending','approved','rejected'))` |
-| `manager_comment`    | `text`          | nullable, only managers can write it                                  |
-| `reviewed_by`        | `uuid`          | nullable, `references profiles(id)`, set by trigger on review         |
+| `manager_comment`    | `text`          | nullable, max 1000 chars, only managers can write it; required when `status = 'rejected'` |
+| `reviewed_by`        | `uuid`          | nullable, `references profiles(id) on delete set null`, set by trigger on review |
 | `reviewed_at`        | `timestamptz`   | nullable, set by trigger on review                                    |
 | `created_at`         | `timestamptz`   | `default now()`                                                       |
 | `updated_at`         | `timestamptz`   | maintained by trigger                                                 |
@@ -162,16 +180,16 @@ Indexes: `use_cases(user_id)`, `use_cases(status)`.
 Use `text` + `CHECK` constraints instead of Postgres enums, so values are easy to change later.
 Keep the allowed `ai_tool` and `category` lists in sync with `src/utils/constants.js`.
 
-### 5.3 Database functions and triggers
+### 5.4 Database functions and triggers
 
 | Name                         | Kind                             | Purpose |
 | ---------------------------- | -------------------------------- | ------- |
+| `public.set_updated_at()`    | trigger `before update` on all three tables | Sets `updated_at = now()`. |
 | `public.is_manager()`        | `SECURITY DEFINER`, `STABLE`, `set search_path = ''` | Returns true if `auth.uid()` has role `manager`. Used in policies; avoids RLS recursion on `profiles`. |
 | `public.handle_new_user()`   | trigger `after insert on auth.users`, `SECURITY DEFINER`, `set search_path = ''` | Inserts the profile with **hard-coded** `role = 'employee'`. Never reads the role from user metadata. |
 | `public.guard_profile_update()` | trigger `before update on profiles` | Raises an error if `role`, `id` or `email` changes, unless the request comes from the SQL editor or service role (`auth.uid() is null`). |
 | `public.guard_use_case_insert()` | trigger `before insert on use_cases` | Forces `user_id = auth.uid()`, `status = 'pending'`, and `manager_comment`, `reviewed_by`, `reviewed_at` to null. |
 | `public.guard_use_case_update()` | trigger `before update on use_cases` | **Non-manager:** raises if `status`, `manager_comment`, `reviewed_by`, `reviewed_at` or `user_id` changes. **Manager:** may change only `status` and `manager_comment`; sets `reviewed_by`/`reviewed_at`; may not review their own use case. |
-| `public.set_updated_at()`    | trigger `before update`          | Sets `updated_at = now()` on both tables. |
 
 ---
 
@@ -198,23 +216,35 @@ Keep the allowed `ai_tool` and `category` lists in sync with `src/utils/constant
 
 ### 6.1 Privileges
 
-```sql
--- profiles: the client may only edit full_name
-revoke insert, update, delete on public.profiles from anon, authenticated;
-grant  select on public.profiles to authenticated;
-grant  update (full_name) on public.profiles to authenticated;
+Supabase grants everything on new tables to `anon` and `authenticated` by default, so every migration
+starts with `revoke all` and then grants back only what is needed, **column by column** for writes:
 
--- use_cases: no access for anon
-revoke all on public.use_cases from anon;
-grant  select, insert, update, delete on public.use_cases to authenticated;
+```sql
+-- departments: read-only reference data
+revoke all on public.departments from anon, authenticated;
+grant  select on public.departments to anon, authenticated;
+
+-- profiles: read; write only full_name and department_id (role is never writable)
+revoke all on public.profiles from anon, authenticated;
+grant  select on public.profiles to authenticated;
+grant  update (full_name, department_id) on public.profiles to authenticated;
+
+-- use_cases: no access for anon; user_id, reviewed_by, reviewed_at, timestamps never writable
+revoke all on public.use_cases from anon, authenticated;
+grant  select, delete on public.use_cases to authenticated;
+grant  insert (title, description, ai_tool, category, weekly_hours_saved) on public.use_cases to authenticated;
+grant  update (title, description, ai_tool, category, weekly_hours_saved, status, manager_comment)
+       on public.use_cases to authenticated;   -- status/comment: managers only, enforced by guard trigger
 ```
 
 ### 6.2 RLS policy matrix
 
 | Table       | Operation | Employee                                                        | Manager                                  |
 | ----------- | --------- | --------------------------------------------------------------- | ---------------------------------------- |
+| `departments` | SELECT  | all rows (also `anon`, for the signup form)                     | all rows                                 |
+| `departments` | INSERT / UPDATE / DELETE | denied (SQL editor only)                       | denied (SQL editor only)                 |
 | `profiles`  | SELECT    | own row (`id = auth.uid()`)                                     | all rows (`is_manager()`)                |
-| `profiles`  | UPDATE    | own row, `full_name` only (column privilege + guard trigger)   | own row, `full_name` only                |
+| `profiles`  | UPDATE    | own row, `full_name` / `department_id` only (column privilege + guard trigger) | same as employee        |
 | `profiles`  | INSERT / DELETE | denied (trigger / cascade only)                           | denied                                   |
 | `use_cases` | SELECT    | own rows (`user_id = auth.uid()`)                               | all rows                                 |
 | `use_cases` | INSERT    | `with check (user_id = auth.uid())`; trigger forces `pending`   | same as employee (managers can submit too) |
@@ -223,9 +253,10 @@ grant  select, insert, update, delete on public.use_cases to authenticated;
 
 ### 6.3 Security verification (do this for every DB change)
 
-Test in the SQL editor by impersonating users
-(`set local role authenticated; set local request.jwt.claims = '{"sub":"<uuid>"}';` inside a transaction)
-or from the app with two accounts:
+Paste `supabase/tests/rls_tests.sql` into the Supabase SQL editor and run it. It creates temporary test users,
+checks every rule below as the right user, returns a PASS/FAIL table and removes the test data. **Every row must
+be PASS before a PR that touches `supabase/` is merged.** Add a test there for every new rule. Also test from the
+app with one employee and one manager account. The rules covered include:
 
 - an employee cannot read another employee's use cases;
 - an employee cannot update `profiles.role` (expect a permission error);
@@ -238,7 +269,8 @@ or from the app with two accounts:
 
 ## 7. Authentication
 
-- Supabase Auth with email + password. Signup collects `full_name` (passed as `options.data.full_name`).
+- Supabase Auth with email + password. Signup collects `full_name` and `department_id` (passed as
+  `options.data.full_name` / `options.data.department_id`). It never sends a role.
 - `AuthContext` subscribes to `supabase.auth.onAuthStateChange`, keeps the `session`, and loads the user's
   `profiles` row to get the `role`.
 - `ProtectedRoute` sends signed-out users to `/login`. `RoleRoute role="manager"` sends non-managers to `/dashboard`.
@@ -270,7 +302,7 @@ or from the app with two accounts:
 - Review page: all use cases with submitter name, filter by status / tool / category, search by title.
 - Approve or reject with an optional comment (a comment is required when rejecting).
 - Analytics page: totals (use cases, contributors, approved hours/week), counts by status,
-  approved hours by AI tool and by category, top contributors. Analytics counts only `approved` hours unless labelled otherwise.
+  approved hours by AI tool, by category and by department, top contributors. Analytics counts only `approved` hours unless labelled otherwise.
   Aggregation runs in the client over rows the manager is allowed to read under RLS. Use simple Tailwind bar lists; no chart library unless needed.
 
 ---
