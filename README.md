@@ -65,6 +65,7 @@ In Supabase → **SQL Editor**, run each file in [`supabase/migrations/`](supaba
 1. `0001_departments.sql`: departments (seeded) and the shared `updated_at` trigger
 2. `0002_profiles.sql`: profiles, roles, signup trigger
 3. `0003_use_cases.sql`: use cases, review rules
+4. `0004_add_it_department.sql`: adds the IT department
 
 The files are safe to run again.
 
@@ -98,10 +99,11 @@ They see the **Review** and **Analytics** pages after signing in again (or reloa
 
 ## Managing departments
 
-Departments are read-only in the app. Add or rename them in the SQL Editor:
+Departments are read-only in the app. Add or rename them with SQL, and record the change as a new migration
+(see `0004_add_it_department.sql`) so a fresh database matches production:
 
 ```sql
-insert into public.departments (name) values ('Legal');
+insert into public.departments (name) values ('Legal') on conflict (name) do nothing;
 update public.departments set name = 'People & Culture' where name = 'Human Resources';
 ```
 

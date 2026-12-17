@@ -84,6 +84,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
 │   │   ├── 0001_departments.sql   # set_updated_at(), departments + seed, RLS
 │   │   ├── 0002_profiles.sql      # profiles, is_manager(), signup trigger, guards, RLS
 │   │   ├── 0003_use_cases.sql     # use_cases, guards, column privileges, RLS
+│   │   ├── 0004_add_it_department.sql  # IT department (first added by hand in production)
 │   │   └── ...
 │   └── tests/
 │       └── rls_tests.sql     # paste into SQL editor → PASS/FAIL table for every security rule
