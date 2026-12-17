@@ -7,6 +7,7 @@ import { Input } from '../components/ui/Input'
 import { Select } from '../components/ui/Select'
 import { useAuth } from '../hooks/useAuth'
 import { getDepartments } from '../services/departmentsService'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const MIN_PASSWORD_LENGTH = 8
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -31,6 +32,7 @@ function validate(form) {
 }
 
 export default function SignupPage() {
+  usePageTitle('Create account')
   const { signUp } = useAuth()
   const [form, setForm] = useState({
     fullName: '',

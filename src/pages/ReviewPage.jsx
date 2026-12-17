@@ -11,10 +11,12 @@ import { useAllUseCases } from '../hooks/useAllUseCases'
 import { useAuth } from '../hooks/useAuth'
 import { reviewUseCase } from '../services/useCasesService'
 import { STATUSES } from '../utils/constants'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const EMPTY_FILTERS = { search: '', aiTool: '', category: '' }
 
 export default function ReviewPage() {
+  usePageTitle('Review')
   const { user } = useAuth()
   const { useCases, loading, error, reload, replace } = useAllUseCases()
   const [statusFilter, setStatusFilter] = useState(STATUSES.PENDING)
@@ -63,18 +65,8 @@ export default function ReviewPage() {
       </div>
 
       {flash && (
-        <Alert variant="success">
-          <div className="flex items-start justify-between gap-4">
-            <span>{flash}</span>
-            <button
-              type="button"
-              onClick={() => setFlash('')}
-              className="font-semibold text-green-800 hover:text-green-900"
-              aria-label="Dismiss message"
-            >
-              ✕
-            </button>
-          </div>
+        <Alert variant="success" onDismiss={() => setFlash('')}>
+          {flash}
         </Alert>
       )}
 

@@ -6,8 +6,10 @@ import { UseCaseForm } from '../components/use-cases/UseCaseForm'
 import { useAuth } from '../hooks/useAuth'
 import { getUseCase, updateUseCase } from '../services/useCasesService'
 import { STATUSES } from '../utils/constants'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export default function EditUseCasePage() {
+  usePageTitle('Edit use case')
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -33,7 +35,13 @@ export default function EditUseCasePage() {
     navigate('/dashboard', { state: { message: `“${updated.title}” was updated.` } })
   }
 
-  if (result.id !== id) return <Spinner label="Loading use case…" />
+  if (result.id !== id) {
+    return (
+      <div className="py-12">
+        <Spinner label="Loading use case…" />
+      </div>
+    )
+  }
 
   const { useCase, error } = result
   // The database enforces these rules too; this just explains them up front.

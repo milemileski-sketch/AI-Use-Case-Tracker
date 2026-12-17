@@ -10,6 +10,7 @@ import { useAllUseCases } from '../hooks/useAllUseCases'
 import { buildAnalytics } from '../utils/analytics'
 import { STATUSES } from '../utils/constants'
 import { formatHours } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 // Status colors are reserved for status and always sit next to a text label.
 const STATUS_BARS = {
@@ -36,6 +37,7 @@ function toHourRows(groups) {
 
 
 export default function AnalyticsPage() {
+  usePageTitle('Analytics')
   const { useCases, loading, error, reload } = useAllUseCases()
   const analytics = useMemo(() => buildAnalytics(useCases), [useCases])
   const { totals } = analytics

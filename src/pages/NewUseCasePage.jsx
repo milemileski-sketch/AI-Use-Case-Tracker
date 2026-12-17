@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { UseCaseForm } from '../components/use-cases/UseCaseForm'
 import { createUseCase } from '../services/useCasesService'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export default function NewUseCasePage() {
+  usePageTitle('New use case')
   const navigate = useNavigate()
 
   async function handleSubmit(values) {

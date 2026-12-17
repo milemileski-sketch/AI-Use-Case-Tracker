@@ -12,11 +12,13 @@ import { useAuth } from '../hooks/useAuth'
 import { useMyUseCases } from '../hooks/useMyUseCases'
 import { STATUSES } from '../utils/constants'
 import { formatHours } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const newUseCaseLinkClass =
   'inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600'
 
 export default function DashboardPage() {
+  usePageTitle('My use cases')
   const { user, profile } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -84,18 +86,8 @@ export default function DashboardPage() {
       </div>
 
       {flash && (
-        <Alert variant="success">
-          <div className="flex items-start justify-between gap-4">
-            <span>{flash}</span>
-            <button
-              type="button"
-              onClick={() => setFlash('')}
-              className="font-semibold text-green-800 hover:text-green-900"
-              aria-label="Dismiss message"
-            >
-              ✕
-            </button>
-          </div>
+        <Alert variant="success" onDismiss={() => setFlash('')}>
+          {flash}
         </Alert>
       )}
 

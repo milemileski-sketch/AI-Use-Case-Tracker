@@ -43,7 +43,7 @@ Browser (React SPA on Netlify)
    ▼
 Supabase
    ├── Auth         → issues the JWT; auth.uid() identifies the user
-   ├── PostgreSQL   → public.profiles, public.use_cases
+   ├── PostgreSQL   → public.departments, public.profiles, public.use_cases
    │     ├── RLS policies          (which rows a user can see or change)
    │     ├── column privileges     (which columns a user may write)
    │     └── triggers              (forced defaults, the role/status/comment guards)
@@ -99,7 +99,8 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     ├── hooks/
     │   ├── useAuth.js
     │   ├── useAllUseCases.js # every readable use case (all for managers) + replace after review
-    │   └── useMyUseCases.js  # the signed-in user's use cases + delete
+    │   ├── useMyUseCases.js  # the signed-in user's use cases + delete
+    │   └── usePageTitle.js   # browser tab title per page
     ├── services/
     │   ├── authService.js
     │   ├── departmentsService.js
@@ -364,6 +365,8 @@ In Supabase Auth → URL Configuration, add the Netlify URL to Site URL / Redire
 - Tailwind utility classes only; no separate CSS files except `index.css`. Build mobile-first (`sm:`, `md:`, `lg:`).
   Use one neutral palette (slate) + one accent (indigo); status colors: pending = amber, approved = green, rejected = red.
 - Accessible forms: every input has a `<label>`, buttons have clear text, focus states stay visible.
+- Form fields use `text-base sm:text-sm` (16px on phones, so iOS does not zoom in on focus).
+- Every page calls `usePageTitle('<Page name>')`. One-time success messages use `<Alert variant="success" onDismiss>`.
 - Database: `snake_case` for tables and columns; plural table names; every migration is idempotent where practical
   (`create ... if not exists`, `drop policy if exists`).
 - Policy names describe the rule: `"use_cases: employees read own"`.
@@ -397,7 +400,7 @@ In Supabase Auth → URL Configuration, add the Netlify URL to Site URL / Redire
 
 ## 12. Custom Claude Code skill
 
-Project skills live in `.claude/skills/<skill-name>/SKILL.md`. Planned: **`supabase-rls-audit`**. It reviews
+Project skills live in `.claude/skills/<skill-name>/SKILL.md`. This project has **`supabase-rls-audit`**. It reviews
 SQL migrations and service code against §6 (RLS enabled, privileges, guard triggers, no service_role key,
 no role from metadata) and prints a pass/fail checklist. Run it before opening any PR that touches `supabase/` or `services/`.
 
@@ -406,6 +409,8 @@ no role from metadata) and prints a pass/fail checklist. Run it before opening a
 ## 13. Working rules for Claude
 
 - Work one stage at a time and wait for the user's approval before starting the next stage.
+- Create the stage's branch from an up-to-date `main` **before the first edit**, and check `git branch --show-current`
+  before committing.
 - Read this file and the relevant migrations before changing database or service code.
 - If a requirement is unclear, ask instead of guessing; don't add features outside §8.
 - Update this file when the architecture, schema or conventions change.
