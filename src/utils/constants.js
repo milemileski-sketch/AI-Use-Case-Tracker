@@ -30,4 +30,11 @@ export const CATEGORIES = [
   'Other',
 ]
 
-export const MAX_WEEKLY_HOURS = 40
+// Field limits (match the CHECK constraints on public.use_cases).
+export const LIMITS = {
+  TITLE_MIN: 3,
+  TITLE_MAX: 120,
+  DESCRIPTION_MIN: 10,
+  DESCRIPTION_MAX: 2000,
+  HOURS_MAX: 40,
+}

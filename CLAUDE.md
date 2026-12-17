@@ -98,17 +98,17 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   └── AuthProvider.jsx  # session, profile (incl. role), signIn/signUp/signOut
     ├── hooks/
     │   ├── useAuth.js
-    │   └── useUseCases.js
+    │   └── useMyUseCases.js  # the signed-in user's use cases + delete
     ├── services/
     │   ├── authService.js
     │   ├── departmentsService.js
     │   ├── profilesService.js
     │   └── useCasesService.js
     ├── components/
-    │   ├── ui/               # Button, Input, Textarea, Select, Card, Badge, Spinner, Alert, EmptyState, Modal
+    │   ├── ui/               # Button, Input, Textarea, Select, Badge, Spinner, Alert, EmptyState, Modal
     │   ├── layout/           # AppLayout, Navbar
     │   ├── auth/             # ProtectedRoute, RoleRoute, GuestRoute, AuthLayout
-    │   ├── use-cases/        # UseCaseForm, UseCaseTable, UseCaseCard, StatusBadge, ReviewModal, filters
+    │   ├── use-cases/        # UseCaseForm, UseCaseCard, StatusBadge, StatusFilter, ReviewModal
     │   └── analytics/        # StatCard, BarList
     ├── pages/
     │   ├── LoginPage.jsx
@@ -120,8 +120,9 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   ├── AnalyticsPage.jsx         # manager: aggregates
     │   └── NotFoundPage.jsx
     └── utils/
-        ├── constants.js      # AI_TOOLS, CATEGORIES, STATUSES, ROLES
-        └── format.js         # date and hours formatting
+        ├── constants.js      # AI_TOOLS, CATEGORIES, STATUSES, ROLES, LIMITS
+        ├── format.js         # date and hours formatting
+        └── useCaseValidation.js  # form checks mirroring the use_cases constraints
 ```
 
 ---
@@ -348,6 +349,10 @@ In Supabase Auth → URL Configuration, add the Netlify URL to Site URL / Redire
 - One component per file; default export for pages, named exports for everything else.
 - Only `services/` imports `supabaseClient`. Services return `{ data, error }` or throw with a clear
   message; they don't swallow errors.
+- Service write payloads are built from an explicit field list (see `toRow` in `useCasesService.js`); never spread
+  form state into an insert/update. Updates and deletes use `.select()` and treat 0 returned rows as "not allowed"
+  (RLS skips rows silently instead of raising an error).
+- `vite.config.js` splits `@supabase` and other `node_modules` into their own chunks to keep the app bundle small.
 - Every data view handles three states: loading (Spinner), error (Alert), empty (EmptyState).
 - Tailwind utility classes only; no separate CSS files except `index.css`. Build mobile-first (`sm:`, `md:`, `lg:`).
   Use one neutral palette (slate) + one accent (indigo); status colors: pending = amber, approved = green, rejected = red.

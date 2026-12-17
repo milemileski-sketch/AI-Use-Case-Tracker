@@ -7,7 +7,9 @@ import { Alert } from './components/ui/Alert'
 import { AuthProvider } from './context/AuthProvider'
 import AnalyticsPage from './pages/AnalyticsPage'
 import DashboardPage from './pages/DashboardPage'
+import EditUseCasePage from './pages/EditUseCasePage'
 import LoginPage from './pages/LoginPage'
+import NewUseCasePage from './pages/NewUseCasePage'
 import NotFoundPage from './pages/NotFoundPage'
 import ReviewPage from './pages/ReviewPage'
 import SignupPage from './pages/SignupPage'
@@ -37,6 +39,8 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/use-cases/new" element={<NewUseCasePage />} />
+            <Route path="/use-cases/:id/edit" element={<EditUseCasePage />} />
 
             <Route element={<RoleRoute role={ROLES.MANAGER} />}>
               <Route path="/review" element={<ReviewPage />} />
