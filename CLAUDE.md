@@ -26,7 +26,7 @@ Goals: simple, professional, responsive, easy to use. Avoid adding anything the 
 | Routing          | `react-router-dom`                                              |
 | Backend          | Supabase: PostgreSQL, Auth (email + password), Row Level Security |
 | Client SDK       | `@supabase/supabase-js`                                         |
-| Lint             | ESLint (the Vite React template's config)                      |
+| Lint             | oxlint (the Vite React template's linter, config in `.oxlintrc.json`) |
 | Version control  | Git + GitHub, one feature branch + pull request per major feature |
 | Hosting          | Netlify (static SPA build)                                     |
 
@@ -74,7 +74,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
 ├── netlify.toml              # build command, publish dir, SPA redirect
 ├── index.html
 ├── vite.config.js
-├── eslint.config.js
+├── .oxlintrc.json
 ├── package.json
 ├── .claude/
 │   └── skills/
@@ -282,7 +282,7 @@ npm install            # install dependencies
 npm run dev            # start Vite dev server (http://localhost:5173)
 npm run build          # production build into dist/
 npm run preview        # serve the production build locally
-npm run lint           # ESLint
+npm run lint           # oxlint
 ```
 
 Database: apply the files in `supabase/migrations/` in order, either with the Supabase SQL editor or with
