@@ -110,7 +110,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   ├── layout/           # AppLayout, Navbar
     │   ├── auth/             # ProtectedRoute, RoleRoute, GuestRoute, AuthLayout
     │   ├── use-cases/        # UseCaseForm, UseCaseCard, StatusBadge, StatusFilter, ReviewCard, ReviewFilters, ReviewModal
-    │   └── analytics/        # StatCard, BarList
+    │   └── analytics/        # StatCard, BarList (ranked one-hue bars), ChartPanel
     ├── pages/
     │   ├── LoginPage.jsx
     │   ├── SignupPage.jsx
@@ -121,6 +121,7 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     │   ├── AnalyticsPage.jsx         # manager: aggregates
     │   └── NotFoundPage.jsx
     └── utils/
+        ├── analytics.js      # buildAnalytics(): pure aggregation for the analytics page
         ├── constants.js      # AI_TOOLS, CATEGORIES, STATUSES, ROLES, LIMITS
         ├── format.js         # date and hours formatting
         └── useCaseValidation.js  # form checks mirroring the use_cases constraints
@@ -314,6 +315,9 @@ app with one employee and one manager account. The rules covered include:
 - Analytics page: totals (use cases, contributors, approved hours/week), counts by status,
   approved hours by AI tool, by category and by department, top contributors. Analytics counts only `approved` hours unless labelled otherwise.
   Aggregation runs in the client over rows the manager is allowed to read under RLS. Use simple Tailwind bar lists; no chart library unless needed.
+  Charts: ranked horizontal bars, largest first, one hue (indigo) on a lighter track of the same hue; figures in
+  text colors (never the bar color); a hover tooltip per row. Status colors (amber/green/red) are only for status,
+  always next to a text label, on a neutral track.
 
 ---
 
