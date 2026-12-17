@@ -14,7 +14,7 @@ export function Input({ label, error, hint, id, className = '', ...props }) {
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
-        className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:outline-2 focus:outline-offset-0 ${
+        className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 sm:text-sm shadow-sm placeholder:text-slate-400 focus:outline-2 focus:outline-offset-0 ${
           error
             ? 'border-red-400 focus:outline-red-500'
             : 'border-slate-300 focus:border-indigo-500 focus:outline-indigo-500'

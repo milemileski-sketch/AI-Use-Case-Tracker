@@ -92,7 +92,7 @@ export function Navbar() {
               </li>
             ))}
           </ul>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
             <div>
               <p className="text-sm font-medium text-slate-900">{profile.full_name}</p>
               <p className="text-xs text-slate-500">{profile.department?.name ?? 'No department'}</p>
