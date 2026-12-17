@@ -1,25 +1,53 @@
-import { isSupabaseConfigured } from './lib/supabaseClient'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { GuestRoute } from './components/auth/GuestRoute'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { RoleRoute } from './components/auth/RoleRoute'
+import { AppLayout } from './components/layout/AppLayout'
+import { Alert } from './components/ui/Alert'
+import { AuthProvider } from './context/AuthProvider'
+import AnalyticsPage from './pages/AnalyticsPage'
+import DashboardPage from './pages/DashboardPage'
+import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
+import ReviewPage from './pages/ReviewPage'
+import SignupPage from './pages/SignupPage'
+import { isSupabaseConfigured } from './services/authService'
+import { ROLES } from './utils/constants'
 
-// Temporary landing page for the project-setup stage.
-// Real routes (login, dashboard, review, analytics) arrive in later stages.
 export default function App() {
+  if (!isSupabaseConfigured) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <Alert variant="warning" title="Supabase is not configured" className="max-w-md">
+          Copy <code>.env.example</code> to <code>.env</code>, set <code>VITE_SUPABASE_URL</code> and{' '}
+          <code>VITE_SUPABASE_ANON_KEY</code>, then restart the dev server.
+        </Alert>
+      </main>
+    )
+  }
+
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-slate-900">AI Use-Case Tracker</h1>
-        <p className="mt-2 text-slate-600">Project setup complete. Features coming soon.</p>
-        <p
-          className={`mt-6 rounded-lg px-4 py-3 text-sm ${
-            isSupabaseConfigured
-              ? 'bg-green-50 text-green-800'
-              : 'bg-amber-50 text-amber-800'
-          }`}
-        >
-          {isSupabaseConfigured
-            ? 'Supabase environment variables found.'
-            : 'Supabase is not configured: copy .env.example to .env and add your project URL and anon key.'}
-        </p>
-      </div>
-    </main>
+    <AuthProvider>
+      <Routes>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+
+            <Route element={<RoleRoute role={ROLES.MANAGER} />}>
+              <Route path="/review" element={<ReviewPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+            </Route>
+          </Route>
+        </Route>
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </AuthProvider>
   )
 }

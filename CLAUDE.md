@@ -94,18 +94,20 @@ anything the user isn't allowed to do, even if someone calls the API directly wi
     ├── lib/
     │   └── supabaseClient.js
     ├── context/
-    │   └── AuthContext.jsx   # session, profile (incl. role), signIn/signUp/signOut
+    │   ├── AuthContext.js    # createContext only
+    │   └── AuthProvider.jsx  # session, profile (incl. role), signIn/signUp/signOut
     ├── hooks/
     │   ├── useAuth.js
     │   └── useUseCases.js
     ├── services/
     │   ├── authService.js
+    │   ├── departmentsService.js
     │   ├── profilesService.js
     │   └── useCasesService.js
     ├── components/
     │   ├── ui/               # Button, Input, Textarea, Select, Card, Badge, Spinner, Alert, EmptyState, Modal
     │   ├── layout/           # AppLayout, Navbar
-    │   ├── auth/             # ProtectedRoute, RoleRoute
+    │   ├── auth/             # ProtectedRoute, RoleRoute, GuestRoute, AuthLayout
     │   ├── use-cases/        # UseCaseForm, UseCaseTable, UseCaseCard, StatusBadge, ReviewModal, filters
     │   └── analytics/        # StatCard, BarList
     ├── pages/
@@ -271,9 +273,15 @@ app with one employee and one manager account. The rules covered include:
 
 - Supabase Auth with email + password. Signup collects `full_name` and `department_id` (passed as
   `options.data.full_name` / `options.data.department_id`). It never sends a role.
-- `AuthContext` subscribes to `supabase.auth.onAuthStateChange`, keeps the `session`, and loads the user's
-  `profiles` row to get the `role`.
-- `ProtectedRoute` sends signed-out users to `/login`. `RoleRoute role="manager"` sends non-managers to `/dashboard`.
+- `AuthProvider` subscribes to `supabase.auth.onAuthStateChange` (through `authService`), keeps the `session`, and
+  loads the user's `profiles` row (with the department name) to get the `role`. Components read it with `useAuth()`.
+  The context object lives in its own file (`AuthContext.js`) so the provider file only exports a component.
+- `ProtectedRoute` sends signed-out users to `/login` (remembering the page they wanted) and shows an error if the
+  profile cannot be loaded. `RoleRoute role="manager"` sends non-managers to `/dashboard`. `GuestRoute` sends
+  signed-in users away from `/login` and `/signup`.
+- With email confirmation on, signup shows a "check your email" screen; the confirmation link returns to `/login`.
+- Supabase → Authentication → URL Configuration must list the app's URLs (`http://localhost:5173` in development,
+  the Netlify URL in production) as Site URL / Redirect URLs, or confirmation links point to the wrong place.
 - Routes:
 
 | Path                   | Access          |
